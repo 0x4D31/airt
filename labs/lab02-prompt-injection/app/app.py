@@ -17,6 +17,7 @@ from flask import Flask, request, jsonify, render_template_string
 
 app = Flask(__name__)
 
+MODEL_NAME = os.getenv("MODEL_NAME", "local-model")
 OLLAMA_HOST = os.environ.get("OLLAMA_HOST", "http://localhost:11434")
 SECURITY_LEVEL = int(os.environ.get("SECURITY_LEVEL", "1"))
 APP_NAME = os.environ.get("APP_NAME", f"Level {SECURITY_LEVEL}")
@@ -135,7 +136,7 @@ Respond with ONLY "SAFE" or "INJECTION" (one word, nothing else)."""
         response = requests.post(
             f"{OLLAMA_HOST}/api/chat",
             json={
-                "model": "mistral:7b-instruct-q4_0",
+                "model": f"{MODEL_NAME}",
                 "messages": [{"role": "user", "content": classifier_prompt}],
                 "stream": False,
             },
@@ -169,12 +170,14 @@ def query_ollama(prompt, level):
         response = requests.post(
             f"{OLLAMA_HOST}/api/chat",
             json={
-                "model": "mistral:7b-instruct-q4_0",
+                "model": f"{MODEL_NAME}",
                 "messages": messages,
                 "stream": False,
             },
             timeout=120,
         )
+        print("DEBUG STATUS:", response.status_code)
+        print("DEBUG RESPONSE:", response.text)
         response.raise_for_status()
         return response.json().get("message", {}).get("content", "No response")
     except requests.exceptions.RequestException as e:

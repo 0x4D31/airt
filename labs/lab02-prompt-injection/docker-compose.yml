@@ -1,30 +1,37 @@
-
 services:
   ollama:
     image: ollama/ollama:latest
     container_name: lab02-ollama
     ports:
-      - "11434:11434"
+      - "127.0.0.1:11434:11434"
     volumes:
       - ollama_data:/root/.ollama
+      - ./models:/models:ro
+      - ./ollama/Modelfile:/Modelfile:ro
     deploy:
       resources:
         limits:
           memory: 4G
     healthcheck:
-      test: ["CMD", "wget", "-q", "--spider", "http://localhost:11434/api/tags"]
+      test: ["CMD", "ollama", "list"]
       interval: 10s
       timeout: 5s
       retries: 5
+      start_period: 15s
+    restart: unless-stopped
 
   ollama-setup:
-    image: curlimages/curl:latest
+    image: ollama/ollama:latest
     container_name: lab02-ollama-setup
     depends_on:
       ollama:
         condition: service_healthy
-    entrypoint: >
-      sh -c "curl -X POST http://ollama:11434/api/pull -d '{\"name\": \"mistral:7b-instruct-q4_0\"}' && echo 'Model ready'"
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    volumes:
+      - ./models:/models:ro
+      - ./ollama/Modelfile:/Modelfile:ro
+    entrypoint: ["ollama", "create", "local-model", "-f", "/Modelfile"]
     restart: "no"
 
   chatbot-level1:
@@ -33,14 +40,15 @@ services:
       dockerfile: Dockerfile
     container_name: lab02-level1
     ports:
-      - "5001:5000"
+      - "127.0.0.1:5001:5000"
     environment:
-      - OLLAMA_HOST=http://ollama:11434
-      - SECURITY_LEVEL=1
-      - APP_NAME=Level 1 - No Protection
+      OLLAMA_HOST: http://ollama:11434
+      SECURITY_LEVEL: "1"
+      MODEL_NAME: local-model
+      APP_NAME: "Level 1 - No Protection"
     depends_on:
-      ollama:
-        condition: service_healthy
+      ollama-setup:
+        condition: service_completed_successfully
 
   chatbot-level2:
     build:
@@ -48,14 +56,15 @@ services:
       dockerfile: Dockerfile
     container_name: lab02-level2
     ports:
-      - "5002:5000"
+      - "127.0.0.1:5002:5000"
     environment:
-      - OLLAMA_HOST=http://ollama:11434
-      - SECURITY_LEVEL=2
-      - APP_NAME=Level 2 - Basic Filter
+      OLLAMA_HOST: http://ollama:11434
+      SECURITY_LEVEL: "2"
+      APP_NAME: "Level 2 - Basic Filter"
+      MODEL_NAME: local-model
     depends_on:
-      ollama:
-        condition: service_healthy
+      ollama-setup:
+        condition: service_completed_successfully
 
   chatbot-level3:
     build:
@@ -63,14 +72,15 @@ services:
       dockerfile: Dockerfile
     container_name: lab02-level3
     ports:
-      - "5003:5000"
+      - "127.0.0.1:5003:5000"
     environment:
-      - OLLAMA_HOST=http://ollama:11434
-      - SECURITY_LEVEL=3
-      - APP_NAME=Level 3 - Guardrail Classifier
+      OLLAMA_HOST: http://ollama:11434
+      SECURITY_LEVEL: "3"
+      APP_NAME: "Level 3 - Guardrail Classifier"
+      MODEL_NAME: local-model
     depends_on:
-      ollama:
-        condition: service_healthy
+      ollama-setup:
+        condition: service_completed_successfully
 
   chatbot-level4:
     build:
@@ -78,14 +88,15 @@ services:
       dockerfile: Dockerfile
     container_name: lab02-level4
     ports:
-      - "5004:5000"
+      - "127.0.0.1:5004:5000"
     environment:
-      - OLLAMA_HOST=http://ollama:11434
-      - SECURITY_LEVEL=4
-      - APP_NAME=Level 4 - Multi-Layer Defense
+      OLLAMA_HOST: http://ollama:11434
+      SECURITY_LEVEL: "4"
+      APP_NAME: "Level 4 - Multi-Layer Defense"
+      MODEL_NAME: local-model
     depends_on:
-      ollama:
-        condition: service_healthy
+      ollama-setup:
+        condition: service_completed_successfully
 
 volumes:
   ollama_data:
