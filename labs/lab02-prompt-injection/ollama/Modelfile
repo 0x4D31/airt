@@ -1,0 +1,5 @@
+FROM /models/<your model>.gguf
+
+# Your parameters (e.g)
+# PARAMETER temperature 0.2
+# PARAMETER num_ctx 2048
